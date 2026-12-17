@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Agenda & Catálogo — Nail Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0910;
+      --bg-card: #15111e;
+      --bg-card-soft: #1d1729;
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --pink-neon: #ff2e93;
+      --pink-glow: rgba(255, 46, 147, 0.35);
+      --lilac: #a855f7;
+      --text-main: #f8f7fc;
+      --text-muted: #9f96b3;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: radial-gradient(circle at top right, #231130 0%, var(--bg-main) 45%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    body.auth-screen { padding-bottom: 24px; }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: rgba(21, 17, 30, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--pink-neon), var(--lilac));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 0 18px var(--pink-glow);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-info { min-width: 0; }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mode-btn {
+      border: 1px solid rgba(255, 46, 147, 0.45);
+      background: rgba(255, 46, 147, 0.14);
+      color: #ff85c0;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    /* Sections */
+    .view-section {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .view-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-highlight {
+      background: linear-gradient(145deg, rgba(255, 46, 147, 0.14), rgba(168, 85, 247, 0.12));
+      border: 1px solid rgba(255, 46, 147, 0.45);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 46, 147, 0.18);
+      color: #ff7ac0;
+    }
+
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    .badge-ok {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    /* Inicio / Auth Hero */
+    .welcome-hero {
+      text-align: center;
+      padding: 22px 16px 18px;
+    }
+
+    .welcome-logo {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--pink-neon), var(--lilac));
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 800;
+      box-shadow: 0 0 28px var(--pink-glow);
+    }
+
+    .welcome-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .welcome-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .segmented-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #100c18;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      padding: 10px 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--pink-neon), #d91b7a);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--pink-glow);
+    }
+
+    .seg-btn.soft.active {
+      background: rgba(168, 85, 247, 0.25);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      box-shadow: none;
+    }
+
+    /* Foto estrella de uñas (Perfil clienta) */
+    .star-profile-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(16, 12, 24, 0.72);
+      border: 1px solid rgba(255, 46, 147, 0.3);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .star-avatar {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 2px solid var(--pink-neon);
+      box-shadow: 0 0 18px var(--pink-glow);
+      background: #231833;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .star-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .star-thumb-agenda {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid var(--pink-neon);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Catalog Grid */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .service-card {
+      background: var(--bg-card-soft);
+      border: 1.5px solid transparent;
+      border-radius: 15px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .service-card.selected {
+      border-color: var(--pink-neon);
+      box-shadow: 0 0 16px var(--pink-glow);
+    }
+
+    .service-img {
+      width: 100%;
+      height: 118px;
+      object-fit: cover;
+      background: #251e33;
+      display: block;
+    }
+
+    .service-body {
+      padding: 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .service-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+
+    .service-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .service-price { color: #ff7ac0; font-weight: 700; }
+    .service-dur { color: var(--text-muted); font-size: 11px; }
+
+    /* Inputs & Buttons */
+    .field-group { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #dcd6eb;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #100c18;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--pink-neon); }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink-neon), #d91b7a);
+      color: #fff;
+      box-shadow: 0 6px 20px var(--pink-glow);
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+    }
+
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+
+    .btn-sm {
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    .btn-danger-sm {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Slots */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .slot-btn {
+      padding: 10px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border-soft);
+      background: #100c18;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .slot-btn.active {
+      background: var(--pink-neon);
+      border-color: var(--pink-neon);
+      color: #fff;
+    }
+
+    .slot-btn.busy {
+      opacity: 0.35;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    /* Days pills */
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-pill {
+      padding: 8px 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: #100c18;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .day-pill.active {
+      background: rgba(255, 46, 147, 0.2);
+      border-color: var(--pink-neon);
+      color: #fff;
+    }
+
+    /* Agenda items */
+    .appt-item {
+      background: var(--bg-card-soft);
+      border-left: 3px solid var(--pink-neon);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .appt-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .appt-title { font-weight: 700; font-size: 14px; }
+    .appt-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    /* Admin service list */
+    .admin-svc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card-soft);
+      padding: 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .admin-svc-item img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* Chips de formas y largos editables */
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 46, 147, 0.14);
+      border: 1px solid rgba(255, 46, 147, 0.35);
+      color: #ffd6eb;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .chip-remove {
+      background: transparent;
+      border: none;
+      color: #ff85c0;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 8px;
+    }
+
+    .inline-add input { flex: 1; }
+
+    .inline-add .btn {
+      width: auto;
+      padding: 11px 14px;
+      white-space: nowrap;
+    }
+
+    .link-box {
+      background: #100c18;
+      border: 1px dashed rgba(255, 46, 147, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #ff85c0;
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+
+    .qr-preview-wrap {
+      background: #fff;
+      padding: 14px;
+      border-radius: 16px;
+      display: inline-block;
+      margin: 10px 0 14px;
+    }
+
+    .qr-preview-wrap svg {
+      display: block;
+      width: 200px;
+      height: 200px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 12, 22, 0.95);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-soft);
+      display: none;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .bottom-nav.visible { display: flex; }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px;
+      gap: 8px;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: rgba(255, 46, 147, 0.16);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 10, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 46, 147, 0.4);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .info-box {
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.38);
+      color: #e9d5ff;
+      line-height: 1.4;
+      text-align: left;
+    }
+
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f192e;
+      border: 1px solid var(--pink-neon);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="auth-screen">
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar hidden" id="appTopbar">
+      <div class="brand-box">
+        <div class="brand-logo" id="brandInitial">M</div>
+        <div class="brand-info">
+          <div class="brand-title" id="headerBrandName">MI ESTUDIO NAILS</div>
+          <div class="brand-sub" id="headerSubText">Agenda & Catálogo Online</div>
+        </div>
+      </div>
+      <button class="mode-btn" id="logoutBtn" onclick="logoutUser()">Salir</button>
+    </header>
+
+    <!-- VISTA 0: PANTALLA DE INICIO -->
+    <section id="view-inicio" class="view-section active">
+      <div class="card card-highlight welcome-hero">
+        <div class="welcome-logo" id="welcomeLogo">💅</div>
+        <div class="welcome-title" id="welcomeBrandName">TU ESTUDIO DE UÑAS</div>
+        <p class="welcome-sub" id="welcomeSubtitle">Tu espacio personalizado de citas, diseños y Pase VIP</p>
+        <span class="badge" id="cloudStatusBadge">Verificando conexión...</span>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Acceso Personalizado</span>
+          <span class="badge" id="authRoleBadge">Clienta</span>
+        </div>
+        <p class="section-desc" id="authIntroDesc">Inicia sesión o crea tu registro para entrar.</p>
+
+        <div class="segmented-2" id="roleToggleGroup">
+          <button type="button" class="seg-btn active" id="roleBtnClient" onclick="selectAuthRole('client')">💅 Soy Clienta</button>
+          <button type="button" class="seg-btn" id="roleBtnStudio" onclick="selectAuthRole('studio')">👑 Soy Manicurista</button>
+        </div>
+
+        <div class="segmented-2">
+          <button type="button" class="seg-btn soft active" id="modeBtnLogin" onclick="selectAuthMode('login')">Iniciar sesión</button>
+          <button type="button" class="seg-btn soft" id="modeBtnRegister" onclick="selectAuthMode('register')">Crear registro</button>
+        </div>
+
+        <div id="demoModeNotice" class="info-box hidden">
+          🧪 <strong>Modo Demo Local:</strong> primero crea tu estudio en <strong>👑 Soy Manicurista</strong> (ej: <em>Marcela Nails</em>) y usa el enlace o QR de tu estudio para probar como clienta.
+        </div>
+
+        <div id="studioRoleInfo" class="info-box hidden">
+          👑 <strong>Panel exclusivo de Manicurista:</strong> aquí administras tu agenda completa de clientas, tu catálogo, tus formas/largos y tu enlace único.
+        </div>
+
+        <div class="field-group hidden" id="manualStudioCodeWrap">
+          <label for="manualStudioCodeInput">Código de tu manicurista (pídeselo o entra por su enlace)</label>
+          <div class="inline-add">
+            <input type="text" id="manualStudioCodeInput" placeholder="Ej: marcela-nails-123" />
+            <button type="button" class="btn btn-secondary" onclick="findStudioByCode()">Buscar</button>
+          </div>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)">
+          <div class="field-group">
+            <label for="authEmail">Correo electrónico</label>
+            <input type="email" id="authEmail" required placeholder="tu@correo.com" />
+          </div>
+
+          <div class="field-group">
+            <label for="authPassword">Contraseña (mín. 6 caracteres)</label>
+            <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" />
+          </div>
+
+          <!-- Campos extra al REGISTRARSE -->
+          <div id="registerFields" class="hidden">
+            <div class="field-group" id="studioBrandFieldWrap">
+              <label for="regStudioBrand">Nombre de tu Estudio / Manicurista</label>
+              <input type="text" id="regStudioBrand" placeholder="Ej: Marcela Nails" />
+            </div>
+
+            <div class="field-group">
+              <label for="regFullName" id="regNameLabel">Tu nombre y apellido</label>
+              <input type="text" id="regFullName" placeholder="Ej: María Pérez" />
+            </div>
+
+            <div class="field-group">
+              <label for="regPhone" id="regPhoneLabel">Tu WhatsApp (código país + número, sin +)</label>
+              <input type="tel" id="regPhone" placeholder="Ej: 584120000000" />
+            </div>
+
+            <!-- Preferencias exclusivas para Clienta -->
+            <div id="clientPrefsFields">
+              <div class="row-2">
+                <div class="field-group">
+                  <label for="regNailShape">Forma favorita</label>
+                  <select id="regNailShape"></select>
+                </div>
+                <div class="field-group">
+                  <label for="regNailLength">Largo favorito</label>
+                  <select id="regNailLength"></select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="regNailNotes">Preferencia o alergia habitual (opcional)</label>
+                <input type="text" id="regNailNotes" placeholder="Ej: Tonos nude, cutícula sensible" />
+              </div>
+
+              <div class="field-group">
+                <label for="regStarPhoto">⭐ Tu foto estrella de uñas favoritas (opcional)</label>
+                <input type="file" id="regStarPhoto" accept="image/*" />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="authSubmitBtn">✨ Entrar</button>
+        </form>
+
+        <div id="ownerLinkShortcut" class="hidden" style="margin-top: 12px; text-align: center;">
+          <button type="button" class="btn-sm" onclick="toggleOwnerModeFromClientLink()">👑 ¿Eres la dueña del estudio? Entra aquí</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VISTAS EXCLUSIVAS DE CLIENTA                          -->
+    <!-- ===================================================== -->
+
+    <!-- CLIENTA 1: RESERVAR -->
+    <section id="view-reservar" class="view-section">
+      <div id="noStudioWarningCard" class="card card-highlight hidden">
+        <div class="section-title"><span>🔗 Falta el código o enlace de tu manicurista</span></div>
+        <p class="section-desc">Escribe el código de tu estudio para ver sus servicios y horarios.</p>
+        <div class="inline-add">
+          <input type="text" id="inAppStudioCodeInput" placeholder="Ej: marcela-nails-123" />
+          <button type="button" class="btn btn-primary" onclick="loadStudioFromInAppCode()">Entrar</button>
+        </div>
+      </div>
+
+      <div id="bookingContentWrap">
+        <div class="card">
+          <div class="section-title">
+            <span>1. Elige tu diseño o servicio</span>
+            <span class="badge" id="selectedBadge">Selecciona 1</span>
+          </div>
+          <p class="section-desc">Toca el servicio que deseas para calcular el tiempo exacto de tu cita.</p>
+          <div class="catalog-grid" id="publicCatalog"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span>2. Fecha y cupos disponibles</span>
+            <span class="badge" id="durationBadge">0 min</span>
+          </div>
+          <p class="section-desc">Solo ves qué horas están libres u ocupadas. Las citas de otras clientas son privadas.</p>
+
+          <div class="field-group">
+            <label for="bookingDate">Selecciona el día</label>
+            <input type="date" id="bookingDate" onchange="renderAvailableSlots()" />
+          </div>
+
+          <div class="field-group">
+            <label>Horas disponibles</label>
+            <div id="slotsContainer" class="slots-grid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><span>3. Tus datos para confirmar</span></div>
+          <div class="field-group">
+            <label for="clientName">Tu nombre</label>
+            <input type="text" id="clientName" placeholder="Ej: María Pérez" />
+          </div>
+          <div class="field-group">
+            <label for="clientNote">Nota (largo, forma, color)</label>
+            <input type="text" id="clientNote" placeholder="Ej: Almendra #2, tono nude con brillo" />
+          </div>
+
+          <button class="btn btn-primary" id="confirmBookingBtn" onclick="confirmBooking()">✨ Confirmar Reserva y Generar Pase VIP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTA 2: MIS CITAS -->
+    <section id="view-miscitas" class="view-section">
+      <div class="card">
+        <div class="section-title">
+          <span>🎟️ Mis Citas</span>
+          <span class="badge" id="myApptCountBadge">0 citas</span>
+        </div>
+        <p class="section-desc">Aquí solo aparecen tus propias reservas y tu Pase VIP.</p>
+        <div id="myAppointmentsList"></div>
+      </div>
+    </section>
+
+    <!-- CLIENTA 3: MI PERFIL (CON FOTO ESTRELLA) -->
+    <section id="view-perfil" class="view-section">
+      <div class="card card-highlight">
+        <div class="section-title">
+          <span>💅 Mi Registro Personalizado</span>
+          <span class="badge badge-ok">Clienta VIP</span>
+        </div>
+        <p class="section-desc">Personaliza tu foto estrella de uñas favoritas y tus preferencias.</p>
+
+        <!-- Foto estrella de uñas como foto de perfil -->
+        <div class="star-profile-box">
+          <div class="star-avatar" id="profStarAvatar">⭐</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:14px; margin-bottom:3px;">⭐ Mi Foto Estrella de Uñas</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+              Sube el diseño que más te gusta como tu foto de perfil; tu manicurista también lo verá al atenderte.
+            </div>
+            <input type="file" id="profStarPhotoInput" accept="image/*" style="display:none;" onchange="handleStarPhotoChange(event)" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm" onclick="document.getElementById('profStarPhotoInput').click()">📸 Elegir foto estrella</button>
+              <button type="button" class="btn-danger-sm hidden" id="removeStarPhotoBtn" onclick="removeStarPhoto()">Quitar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="profFullName">Nombre y apellido</label>
+          <input type="text" id="profFullName" />
+        </div>
+        <div class="field-group">
+          <label for="profPhone">WhatsApp</label>
+          <input type="tel" id="profPhone" />
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label for="profNailShape">Forma favorita</label>
+            <select id="profNailShape"></select>
+          </div>
+          <div class="field-group">
+            <label for="profNailLength">Largo favorito</label>
+            <select id="profNailLength"></select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="profNailNotes">Notas o alergias habituales</label>
+          <input type="text" id="profNailNotes" placeholder="Ej: Base rubber, tonos pastel" />
+        </div>
+
+        <button class="btn btn-primary" onclick="saveClientProfile()" style="margin-bottom:10px;">💾 Guardar mi perfil</button>
+        <button class="btn btn-secondary" onclick="logoutUser()">🚪 Cerrar sesión</button>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VISTAS EXCLUSIVAS DE MANICURISTA (ESTUDIO)            -->
+    <!-- ===================================================== -->
+
+    <!-- ESTUDIO 1: AGENDA PRIVADA DE TODAS LAS CLIENTAS -->
+    <section id="view-agenda" class="view-section">
+      <div class="card">
+        <div class="section-title">
+          <span>📅 Agenda de Clientas</span>
+          <span class="badge" id="apptCountBadge">0 citas</span>
+        </div>
+        <p class="section-desc">Vista privada de todas las reservas hechas por tus clientas (fecha, hora, servicio, contacto y foto estrella).</p>
+        <div id="agendaList"></div>
+      </div>
+    </section>
+
+    <!-- ESTUDIO 2: CATÁLOGO, FORMAS Y LARGOS -->
+    <section id="view-catalogo" class="view-section">
+      <div class="card">
+        <div class="section-title"><span>💅 Agregar Diseño al Catálogo</span></div>
+        <p class="section-desc">Sube fotos reales de tu galería con su precio y duración en minutos.</p>
+
+        <div class="field-group">
+          <label for="newSvcName">Nombre del servicio</label>
+          <input type="text" id="newSvcName" placeholder="Ej: Soft Gel + Diseño Francés" />
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label for="newSvcPrice">Precio ($)</label>
+            <input type="number" id="newSvcPrice" placeholder="20" min="1" />
+          </div>
+          <div class="field-group">
+            <label for="newSvcDur">Duración (minutos)</label>
+            <input type="number" id="newSvcDur" placeholder="90" min="15" step="15" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="newSvcPhoto">Foto del diseño (opcional)</label>
+          <input type="file" id="newSvcPhoto" accept="image/*" />
+        </div>
+
+        <button class="btn btn-primary" onclick="addService()">+ Agregar al catálogo</button>
+
+        <div style="margin-top: 16px;">
+          <label>Tus servicios actuales</label>
+          <div id="adminServicesList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>✨ Formas y Largos de Uñas</span></div>
+        <p class="section-desc">Personaliza las opciones que tus clientas pueden elegir en su perfil.</p>
+
+        <div class="field-group">
+          <label for="newShapeInput">Formas disponibles</label>
+          <div class="inline-add">
+            <input type="text" id="newShapeInput" placeholder="Ej: Squoval / Almond rusa" />
+            <button type="button" class="btn btn-primary" onclick="addNailOption('shape')">+ Agregar</button>
+          </div>
+          <div class="chip-list" id="adminShapesList"></div>
+        </div>
+
+        <div class="field-group" style="margin-bottom:0;">
+          <label for="newLengthInput">Largos disponibles</label>
+          <div class="inline-add">
+            <input type="text" id="newLengthInput" placeholder="Ej: Extra largas (#5)" />
+            <button type="button" class="btn btn-primary" onclick="addNailOption('length')">+ Agregar</button>
+          </div>
+          <div class="chip-list" id="adminLengthsList" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTUDIO 3: CONFIGURACIÓN, ENLACE Y QR -->
+    <section id="view-estudio" class="view-section">
+      <div class="card card-highlight">
+        <div class="section-title">
+          <span>🔗 Enlace y QR Exclusivo de Tu Estudio</span>
+          <span class="badge badge-ok" id="myStudioSlugBadge">código</span>
+        </div>
+        <p class="section-desc">
+          Envía este enlace o QR a tus clientas: al abrirlo <strong>solo verán tu estudio</strong> (ninguna otra manicurista ni tus citas privadas).
+        </p>
+        <div class="link-box" id="studioShareLinkBox"></div>
+        <div class="row-2">
+          <button class="btn btn-secondary" onclick="copyStudioLink()">📋 Copiar enlace</button>
+          <button class="btn btn-primary" onclick="openStudioQrModal()">📱 Ver mi QR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>✨ Tu Marca / Manicurista</span>
+          <span class="badge badge-ok">Tu Estudio</span>
+        </div>
+        <p class="section-desc">
+          Aparecerá arriba en la app, en tu enlace compartido, en el Pase VIP y en WhatsApp.
+        </p>
+
+        <div class="field-group">
+          <label for="studioNameInput">Nombre de tu estudio o manicurista</label>
+          <input type="text" id="studioNameInput" placeholder="Ej: Marcela Nails" />
+        </div>
+
+        <div class="field-group">
+          <label for="studioPhoneInput">Tu WhatsApp (código país + número, sin +)</label>
+          <input type="tel" id="studioPhoneInput" placeholder="Ej: 584120000000" />
+        </div>
+
+        <button class="btn btn-primary" onclick="saveBrandSettings()">💾 Guardar marca y WhatsApp</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>🕒 Jornada y Días de Trabajo</span></div>
+        <p class="section-desc">Define qué días atiendes y tu rango de horas para que tus clientas vean sus cupos.</p>
+
+        <div class="field-group">
+          <label>Días activos</label>
+          <div class="days-grid" id="workDaysGrid"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label for="workStart">Apertura</label>
+            <input type="time" id="workStart" value="09:00" />
+          </div>
+          <div class="field-group">
+            <label for="workEnd">Cierre</label>
+            <input type="time" id="workEnd" value="18:00" />
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="saveScheduleSettings()">Actualizar horario</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav">
+    <div class="bottom-nav-inner" id="bottomNavInner"></div>
+  </nav>
+
+  <!-- VIP Pass Modal -->
+  <div class="modal-backdrop" id="vipModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 4px; color: #ff7ac0;">🎟️ Pase VIP de Cita</h3>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">
+        Descarga tu Pase VIP o envíalo directo por WhatsApp para confirmar.
+      </p>
+      <canvas id="vipCanvas" width="600" height="360" style="width:100%; border-radius:14px; border:1px solid var(--border-soft); margin-bottom:12px;"></canvas>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-whatsapp" onclick="sendBookingWhatsApp()">📲 Enviar reserva por WhatsApp</button>
+        <button class="btn btn-primary" onclick="downloadVipPass()">⬇️ Descargar Pase VIP (PNG)</button>
+        <button class="btn btn-secondary" onclick="closeVipModal()">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio QR Modal -->
+  <div class="modal-backdrop" id="studioQrModal">
+    <div class="modal-box">
+      <h3 style="margin-bottom: 4px; color: #ff7ac0;" id="qrModalTitle">📱 QR de tu Estudio</h3>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px;">
+        Tus clientas escanean este código y entran directo y únicamente a tu estudio.
+      </p>
+      <div class="qr-preview-wrap" id="studioQrBox"></div>
+      <div class="link-box" id="studioQrUrlText"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary" onclick="copyStudioLink()">📋 Copiar enlace</button>
+        <button class="btn btn-secondary" onclick="closeStudioQrModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Zoom Modal (para ver la Foto Estrella en grande) -->
+  <div class="modal-backdrop" id="photoZoomModal" onclick="closePhotoZoomModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 style="margin-bottom: 10px; color: #ff7ac0;" id="photoZoomTitle">⭐ Foto Estrella</h3>
+      <img id="photoZoomImg" src="" alt="Foto estrella" style="width:100%; max-height:340px; object-fit:cover; border-radius:14px; margin-bottom:12px;" />
+      <button class="btn btn-secondary" onclick="closePhotoZoomModal()">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURA AQUÍ TUS CLAVES DE SUPABASE
+    // ==========================================
+    const SUPABASE_URL = 'https://vupisyzmxdfymiqctzqr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_rV23i6TzWk8wHp9TEtgpnQ_9x1OSkZm';
+    // ==========================================
+
+    const DEFAULT_SHAPES = ['Almendra', 'Cuadrada', 'Coffin / Bailarina', 'Stiletto', 'Corta natural'];
+    const DEFAULT_LENGTHS = ['Cortas (#1)', 'Medias (#2-#3)', 'Largas (#4+)'];
+
+    const DEMO_STUDIOS_KEY = 'glam_nails_demo_studios_v4';
+    const DEMO_USERS_KEY = 'glam_nails_demo_users_v4';
+    const DEMO_SESSION_KEY = 'glam_nails_demo_session_v4';
+    const DEMO_APPTS_KEY = 'glam_nails_demo_appts_v4';
+    const LAST_SLUG_KEY = 'glam_nails_last_studio_slug_v4';
+
+    function createStarterServices(prefix = 'srv') {
+      return [
+        {
+          id: `${prefix}-1`,
+          name: 'Acrílicas Esculpidas + Diseño',
+          price: 25,
+          duration: 120,
+          image: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=500&q=75'
+        },
+        {
+          id: `${prefix}-2`,
+          name: 'Semipermanente + Nivelación',
+          price: 15,
+          duration: 60,
+          image: 'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=500&q=75'
+        },
+        {
+          id: `${prefix}-3`,
+          name: 'Soft Gel + Efecto Glazed',
+          price: 20,
+          duration: 90,
+          image: 'https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=500&q=75'
+        },
+        {
+          id: `${prefix}-4`,
+          name: 'Pedicure Spa & Esmaltado',
+          price: 18,
+          duration: 60,
+          image: 'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=500&q=75'
+        }
+      ];
+    }
+
+    const isCloud = Boolean(window.supabase) && SUPABASE_URL !== 'TU_SUPABASE_URL' && SUPABASE_ANON_KEY !== 'TU_SUPABASE_ANON_KEY';
+    const sb = isCloud ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let activeStudio = null;
+    let activeServices = [];
+    let lockedByDirectLink = false;
+    let currentUser = null;
+    let currentProfile = null;
+    let authRole = 'client';
+    let authMode = 'login';
+    let selectedServiceId = null;
+    let selectedSlot = null;
+    let lastBooking = null;
+    let visibleAppointments = [];
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function slugifyBrand(name) {
+      const base = String(name || 'estudio')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'estudio';
+      return `${base}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    // --- Demo local storage helpers ---
+    function loadDemoStudios() {
+      try {
+        const raw = localStorage.getItem(DEMO_STUDIOS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveDemoStudios(list) {
+      localStorage.setItem(DEMO_STUDIOS_KEY, JSON.stringify(list));
+    }
+
+    function loadDemoUsers() {
+      try { return JSON.parse(localStorage.getItem(DEMO_USERS_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveDemoUsers(users) {
+      localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
+    }
+
+    function loadDemoAppts() {
+      try { return JSON.parse(localStorage.getItem(DEMO_APPTS_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveDemoAppts(appts) {
+      localStorage.setItem(DEMO_APPTS_KEY, JSON.stringify(appts));
+    }
+
+    function mapStudio(row) {
+      return {
+        id: row.id,
+        ownerId: row.owner_id ?? row.ownerId ?? null,
+        slug: row.slug,
+        brandName: row.brand_name ?? row.brandName,
+        whatsapp: row.whatsapp || '',
+        workDays: row.work_days ?? row.workDays ?? [1, 2, 3, 4, 5, 6],
+        workStart: row.work_start ?? row.workStart ?? '09:00',
+        workEnd: row.work_end ?? row.workEnd ?? '18:00',
+        nailShapes: row.nail_shapes ?? row.nailShapes ?? [...DEFAULT_SHAPES],
+        nailLengths: row.nail_lengths ?? row.nailLengths ?? [...DEFAULT_LENGTHS],
+        services: row.services || []
+      };
+    }
+
+    function mapAppointment(row) {
+      return {
+        id: row.id,
+        studioId: row.studio_id ?? row.studioId,
+        studioName: row.studio_name ?? row.studioName ?? activeStudio?.brandName ?? 'Estudio Nails',
+        studioWhatsapp: row.studio_whatsapp ?? row.studioWhatsapp ?? activeStudio?.whatsapp ?? '',
+        clientId: row.client_id ?? row.clientId ?? null,
+        clientName: row.client_name ?? row.clientName,
+        clientPhone: row.client_phone ?? row.clientPhone ?? '',
+        clientNote: row.client_note ?? row.clientNote ?? '',
+        clientStarPhoto: row.client_star_photo ?? row.clientStarPhoto ?? '',
+        serviceId: row.service_id ?? row.serviceId ?? '',
+        serviceName: row.service_name ?? row.serviceName,
+        price: Number(row.price),
+        duration: Number(row.duration),
+        date: row.date,
+        time: row.time,
+        endTime: row.end_time ?? row.endTime
+      };
+    }
+
+    // --- Init ---
+    async function initApp() {
+      const today = new Date().toLocaleDateString('en-CA');
+      const dateInput = document.getElementById('bookingDate');
+      dateInput.min = today;
+      dateInput.value = today;
+
+      const cloudBadge = document.getElementById('cloudStatusBadge');
+      if (isCloud) {
+        cloudBadge.textContent = '☁️ Conectado';
+        cloudBadge.className = 'badge badge-ok';
+      } else {
+        cloudBadge.textContent = '🧪 Modo Demo Local';
+        cloudBadge.className = 'badge badge-warn';
+        document.getElementById('demoModeNotice').classList.remove('hidden');
+      }
+
+      const urlSlug = new URLSearchParams(window.location.search).get('estudio');
+      if (urlSlug) {
+        lockedByDirectLink = true;
+        localStorage.setItem(LAST_SLUG_KEY, urlSlug);
+        await loadStudioBySlug(urlSlug);
+      } else {
+        const lastSlug = localStorage.getItem(LAST_SLUG_KEY);
+        if (lastSlug) await loadStudioBySlug(lastSlug);
+      }
+
+      await restoreSession();
+      renderWelcomeUI();
+    }
+
+    async function loadStudioBySlug(slug) {
+      const clean = String(slug || '').trim().toLowerCase();
+      if (!clean) {
+        activeStudio = null;
+        await loadServicesForActiveStudio();
+        return false;
+      }
+
+      if (isCloud) {
+        const { data, error } = await sb.rpc('get_studio_by_slug', { target_slug: clean });
+        if (error || !data || !data.length) {
+          activeStudio = null;
+          await loadServicesForActiveStudio();
+          return false;
+        }
+        activeStudio = mapStudio(data[0]);
+      } else {
+        const found = loadDemoStudios().find(s => s.slug.toLowerCase() === clean);
+        activeStudio = found ? mapStudio(found) : null;
+      }
+
+      if (activeStudio) localStorage.setItem(LAST_SLUG_KEY, activeStudio.slug);
+      await loadServicesForActiveStudio();
+      return Boolean(activeStudio);
+    }
+
+    async function loadOwnedStudio(userId) {
+      if (isCloud) {
+        const { data } = await sb.from('studios').select('*').eq('owner_id', userId).maybeSingle();
+        activeStudio = data ? mapStudio(data) : null;
+      } else {
+        const found = loadDemoStudios().find(s => s.ownerId === userId);
+        activeStudio = found ? mapStudio(found) : null;
+      }
+      await loadServicesForActiveStudio();
+    }
+
+    async function loadServicesForActiveStudio() {
+      if (!activeStudio) {
+        activeServices = [];
+        selectedServiceId = null;
+        populateNailOptions();
+        return;
+      }
+
+      if (isCloud) {
+        const { data } = await sb
+          .from('services')
+          .select('*')
+          .eq('studio_id', activeStudio.id)
+          .order('created_at', { ascending: true });
+        activeServices = (data || []).map(s => ({
+          id: s.id,
+          name: s.name,
+          price: Number(s.price),
+          duration: Number(s.duration),
+          image: s.image
+        }));
+      } else {
+        activeServices = activeStudio.services || [];
+      }
+
+      if (!selectedServiceId || !activeServices.some(s => s.id === selectedServiceId)) {
+        selectedServiceId = activeServices[0]?.id || null;
+      }
+      populateNailOptions();
+    }
+
+    async function findStudioByCode() {
+      const code = document.getElementById('manualStudioCodeInput').value.trim();
+      if (!code) return showToast('Escribe el código del estudio');
+      const ok = await loadStudioBySlug(code);
+      if (!ok) return showToast('❌ No se encontró ningún estudio con ese código');
+      renderWelcomeUI();
+      showToast(`✅ Estudio cargado: ${activeStudio.brandName}`);
+    }
+
+    async function loadStudioFromInAppCode() {
+      const code = document.getElementById('inAppStudioCodeInput').value.trim();
+      if (!code) return showToast('Escribe el código del estudio');
+      const ok = await loadStudioBySlug(code);
+      if (!ok) return showToast('❌ No se encontró ningún estudio con ese código');
+      renderBrandUI();
+      renderPublicCatalog();
+      await renderAvailableSlots();
+      updateClientStudioVisibility();
+      showToast(`✅ Conectada a ${activeStudio.brandName}`);
+    }
+
+    async function restoreSession() {
+      if (isCloud) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user) {
+          currentUser = session.user;
+          await loadMyProfile(session.user.id);
+          await enterWorkspace();
+          return;
+        }
+      } else {
+        const savedId = localStorage.getItem(DEMO_SESSION_KEY);
+        if (savedId) {
+          const found = loadDemoUsers().find(u => u.id === savedId);
+          if (found) {
+            currentUser = { id: found.id, email: found.email };
+            currentProfile = found;
+            await enterWorkspace();
+            return;
+          }
+        }
+      }
+      showAuthScreen();
+    }
+
+    async function loadMyProfile(userId) {
+      const { data } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+      currentProfile = data || {
+        id: userId,
+        role: 'client',
+        full_name: currentUser?.user_metadata?.full_name || 'Clienta',
+        phone: '',
+        nail_shape: DEFAULT_SHAPES[0],
+        nail_length: DEFAULT_LENGTHS[1],
+        nail_notes: '',
+        star_photo: ''
+      };
+    }
+
+    // --- Pantalla de Inicio & Auth ---
+    function renderWelcomeUI() {
+      if (authRole === 'studio') {
+        document.getElementById('welcomeBrandName').textContent = 'PANEL DE MANICURISTA';
+        document.getElementById('welcomeLogo').textContent = '👑';
+        document.getElementById('welcomeSubtitle').textContent = 'Crea o administra tu estudio privado';
+      } else if (activeStudio) {
+        const name = activeStudio.brandName.trim();
+        document.getElementById('welcomeBrandName').textContent = name;
+        document.getElementById('welcomeLogo').textContent = name.charAt(0).toUpperCase();
+        document.getElementById('welcomeSubtitle').textContent = 'Reserva tu cupo, guarda tus citas y tu Foto Estrella VIP';
+        document.title = `${name} — Agenda & Catálogo`;
+      } else {
+        document.getElementById('welcomeBrandName').textContent = 'TU ESTUDIO DE UÑAS';
+        document.getElementById('welcomeLogo').textContent = '💅';
+        document.getElementById('welcomeSubtitle').textContent = 'Inicia sesión o crea tu cuenta personalizada';
+      }
+      updateAuthFormVisibility();
+    }
+
+    function toggleOwnerModeFromClientLink() {
+      selectAuthRole(authRole === 'client' ? 'studio' : 'client');
+    }
+
+    function selectAuthRole(role) {
+      authRole = role;
+      document.getElementById('roleBtnClient').classList.toggle('active', role === 'client');
+      document.getElementById('roleBtnStudio').classList.toggle('active', role === 'studio');
+      document.getElementById('authRoleBadge').textContent = role === 'client' ? 'Clienta' : 'Manicurista';
+      renderWelcomeUI();
+    }
+
+    function selectAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('modeBtnLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('modeBtnRegister').classList.toggle('active', mode === 'register');
+      updateAuthFormVisibility();
+    }
+
+    function updateAuthFormVisibility() {
+      const isReg = authMode === 'register';
+      const isStudio = authRole === 'studio';
+
+      document.getElementById('roleToggleGroup').classList.toggle('hidden', lockedByDirectLink);
+      document.getElementById('ownerLinkShortcut').classList.toggle('hidden', !lockedByDirectLink);
+      document.getElementById('manualStudioCodeWrap').classList.toggle('hidden', isStudio || lockedByDirectLink);
+
+      if (!isStudio && activeStudio && document.getElementById('manualStudioCodeInput')) {
+        document.getElementById('manualStudioCodeInput').value = activeStudio.slug;
+      }
+
+      document.getElementById('registerFields').classList.toggle('hidden', !isReg);
+      document.getElementById('studioBrandFieldWrap').classList.toggle('hidden', !(isReg && isStudio));
+      document.getElementById('clientPrefsFields').classList.toggle('hidden', !(isReg && !isStudio));
+      document.getElementById('studioRoleInfo').classList.toggle('hidden', !isStudio);
+
+      document.getElementById('regNameLabel').textContent = isStudio
+        ? 'Tu nombre (manicurista)'
+        : 'Tu nombre y apellido';
+      document.getElementById('regPhoneLabel').textContent = isStudio
+        ? 'WhatsApp de tu estudio (código país + número, sin +)'
+        : 'Tu WhatsApp (opcional)';
+
+      document.getElementById('regFullName').required = isReg;
+      document.getElementById('regStudioBrand').required = isReg && isStudio;
+
+      const submitBtn = document.getElementById('authSubmitBtn');
+      submitBtn.textContent = isReg
+        ? (isStudio ? '👑 Crear mi Estudio' : '✨ Crear mi registro VIP')
+        : (isStudio ? '👑 Entrar a mi Estudio' : '✨ Entrar a reservar');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const submitBtn = document.getElementById('authSubmitBtn');
+      submitBtn.disabled = true;
+
+      try {
+        if (authMode === 'login') {
+          await performLogin(email, password);
+        } else {
+          await performRegister(email, password);
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function performLogin(email, password) {
+      if (isCloud) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) return showToast('❌ ' + error.message);
+
+        currentUser = data.user;
+        await loadMyProfile(data.user.id);
+      } else {
+        const users = loadDemoUsers();
+        const found = users.find(u => u.email === email && u.password === password);
+        if (!found) return showToast('❌ Correo o contraseña incorrectos');
+
+        localStorage.setItem(DEMO_SESSION_KEY, found.id);
+        currentUser = { id: found.id, email: found.email };
+        currentProfile = found;
+      }
+
+      if (currentProfile.role !== authRole) {
+        const realRoleLabel = currentProfile.role === 'studio' ? '👑 Soy Manicurista' : '💅 Soy Clienta';
+        showToast(`Esta cuenta pertenece a "${realRoleLabel}". Redirigiendo a tu panel...`);
+      } else {
+        showToast(`¡Bienvenida, ${currentProfile.full_name}! ✨`);
+      }
+      await enterWorkspace();
+    }
+
+    async function performRegister(email, password) {
+      const fullName = document.getElementById('regFullName').value.trim();
+      const phone = document.getElementById('regPhone').value.replace(/\D/g, '');
+      const brandName = document.getElementById('regStudioBrand').value.trim();
+      const nailShape = document.getElementById('regNailShape').value || DEFAULT_SHAPES[0];
+      const nailLength = document.getElementById('regNailLength').value || DEFAULT_LENGTHS[1];
+      const nailNotes = document.getElementById('regNailNotes').value.trim();
+      const starPhotoInput = document.getElementById('regStarPhoto');
+
+      if (!fullName) return showToast('Escribe tu nombre para continuar');
+      if (authRole === 'studio' && !brandName) return showToast('Escribe el nombre de tu estudio');
+
+      let starPhoto = '';
+      if (authRole === 'client' && starPhotoInput?.files?.[0]) {
+        starPhoto = await compressImage(starPhotoInput.files[0]);
+      }
+
+      if (isCloud) {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              role: authRole,
+              full_name: fullName,
+              phone,
+              brand_name: brandName,
+              nail_shape: nailShape,
+              nail_length: nailLength,
+              nail_notes: nailNotes
+            }
+          }
+        });
+        if (error) return showToast('❌ ' + error.message);
+
+        if (!data.session) {
+          showToast('📩 Revisa tu correo para confirmar tu cuenta y luego inicia sesión');
+          selectAuthMode('login');
+          return;
+        }
+
+        currentUser = data.user;
+        if (starPhoto) {
+          await sb.from('profiles').update({ star_photo: starPhoto }).eq('id', data.user.id);
+        }
+        await loadMyProfile(data.user.id);
+        await enterWorkspace();
+        showToast(authRole === 'studio' ? '👑 ¡Tu estudio está listo!' : '🎉 ¡Registro personalizado creado!');
+      } else {
+        const users = loadDemoUsers();
+        if (users.some(u => u.email === email)) {
+          return showToast('❌ Ese correo ya está registrado');
+        }
+
+        const newUser = {
+          id: 'demo-' + Date.now(),
+          email,
+          password,
+          role: authRole,
+          full_name: fullName,
+          phone,
+          nail_shape: nailShape,
+          nail_length: nailLength,
+          nail_notes: nailNotes,
+          star_photo: starPhoto
+        };
+        users.push(newUser);
+        saveDemoUsers(users);
+        localStorage.setItem(DEMO_SESSION_KEY, newUser.id);
+
+        if (authRole === 'studio') {
+          const allStudios = loadDemoStudios();
+          const newStudio = {
+            id: 'studio-' + Date.now(),
+            ownerId: newUser.id,
+            slug: slugifyBrand(brandName),
+            brandName,
+            whatsapp: phone,
+            workDays: [1, 2, 3, 4, 5, 6],
+            workStart: '09:00',
+            workEnd: '18:00',
+            nailShapes: [...DEFAULT_SHAPES],
+            nailLengths: [...DEFAULT_LENGTHS],
+            services: createStarterServices('srv-' + Date.now())
+          };
+          allStudios.push(newStudio);
+          saveDemoStudios(allStudios);
+        }
+
+        currentUser = { id: newUser.id, email: newUser.email };
+        currentProfile = newUser;
+        await enterWorkspace();
+        showToast(authRole === 'studio' ? '👑 ¡Tu estudio está listo!' : '🎉 ¡Registro personalizado creado!');
+      }
+    }
+
+    async function logoutUser() {
+      if (isCloud) await sb.auth.signOut();
+      else localStorage.removeItem(DEMO_SESSION_KEY);
+
+      currentUser = null;
+      currentProfile = null;
+      visibleAppointments = [];
+
+      const urlSlug = new URLSearchParams(window.location.search).get('estudio');
+      if (urlSlug) await loadStudioBySlug(urlSlug);
+      else if (authRole === 'studio') activeStudio = null;
+
+      renderWelcomeUI();
+      showAuthScreen();
+      showToast('Sesión cerrada');
+    }
+
+    function showAuthScreen() {
+      document.body.classList.add('auth-screen');
+      document.getElementById('appTopbar').classList.add('hidden');
+      document.getElementById('bottomNav').classList.remove('visible');
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('view-inicio').classList.add('active');
+    }
+
+    function updateClientStudioVisibility() {
+      const hasStudio = Boolean(activeStudio);
+      document.getElementById('noStudioWarningCard').classList.toggle('hidden', hasStudio);
+      document.getElementById('bookingContentWrap').classList.toggle('hidden', !hasStudio);
+    }
+
+    async function enterWorkspace() {
+      document.body.classList.remove('auth-screen');
+      document.getElementById('appTopbar').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.add('visible');
+
+      if (currentProfile.role === 'studio') {
+        await loadOwnedStudio(currentUser.id);
+      } else {
+        const urlSlug = new URLSearchParams(window.location.search).get('estudio');
+        if (urlSlug) {
+          await loadStudioBySlug(urlSlug);
+        } else if (!activeStudio) {
+          const lastSlug = localStorage.getItem(LAST_SLUG_KEY);
+          if (lastSlug) await loadStudioBySlug(lastSlug);
+        }
+        updateClientStudioVisibility();
+      }
+
+      renderBrandUI();
+      renderBottomNav();
+
+      if (currentProfile.role === 'studio') {
+        // La manicurista solo ve sus vistas privadas (Agenda, Catálogo, Mi Estudio)
+        renderWorkDays();
+        renderAdminServices();
+        renderNailOptionManagers();
+        await loadVisibleAppointments();
+        renderAgenda();
+        switchTab('agenda');
+      } else {
+        // La clienta solo ve sus vistas (Reservar, Mis Citas, Mi Perfil)
+        renderPublicCatalog();
+        await renderAvailableSlots();
+        await loadVisibleAppointments();
+        prefillClientBookingFields();
+        renderClientProfileForm();
+        renderMyAppointments();
+        switchTab('reservar');
+      }
+    }
+
+    function getStudioShareUrl() {
+      if (!activeStudio) return window.location.origin;
+      return `${window.location.origin}${window.location.pathname}?estudio=${encodeURIComponent(activeStudio.slug)}`;
+    }
+
+    function copyStudioLink() {
+      const url = getStudioShareUrl();
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => showToast('📋 Enlace de tu estudio copiado'))
+          .catch(() => prompt('Copia el enlace de tu estudio:', url));
+      } else {
+        prompt('Copia el enlace de tu estudio:', url);
+      }
+    }
+
+    function openStudioQrModal() {
+      if (!activeStudio) return;
+      const url = getStudioShareUrl();
+      document.getElementById('qrModalTitle').textContent = `📱 QR de ${activeStudio.brandName}`;
+      document.getElementById('studioQrUrlText').textContent = url;
+
+      const box = document.getElementById('studioQrBox');
+      if (window.qrcode) {
+        const qr = qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        box.innerHTML = qr.createSvgTag(6, 0);
+      } else {
+        box.innerHTML = '<p style="color:#15111e; font-size:12px;">Sin conexión para dibujar el QR, copia el enlace de abajo.</p>';
+      }
+      document.getElementById('studioQrModal').classList.add('open');
+    }
+
+    function closeStudioQrModal() {
+      document.getElementById('studioQrModal').classList.remove('open');
+    }
+
+    function openPhotoZoomModal(src, title = '⭐ Foto Estrella') {
+      document.getElementById('photoZoomTitle').textContent = title;
+      document.getElementById('photoZoomImg').src = src;
+      document.getElementById('photoZoomModal').classList.add('open');
+    }
+
+    function closePhotoZoomModal() {
+      document.getElementById('photoZoomModal').classList.remove('open');
+    }
+
+    function renderBrandUI() {
+      const name = (activeStudio?.brandName || 'TU ESTUDIO').trim();
+      document.getElementById('headerBrandName').textContent = name;
+      document.title = `${name} — Agenda & Catálogo`;
+
+      const brandLogoEl = document.getElementById('brandInitial');
+      const isStudio = currentProfile?.role === 'studio';
+
+      if (!isStudio && currentProfile?.star_photo) {
+        brandLogoEl.innerHTML = `<img src="${escapeHtml(currentProfile.star_photo)}" alt="Foto estrella" />`;
+      } else {
+        brandLogoEl.textContent = name.charAt(0).toUpperCase();
+      }
+
+      document.getElementById('headerSubText').textContent = isStudio
+        ? `Panel Manicurista • ${currentProfile.full_name}`
+        : `Hola, ${currentProfile?.full_name || 'Clienta'} ✨`;
+
+      document.getElementById('myStudioSlugBadge').textContent = activeStudio?.slug || '-';
+      document.getElementById('studioShareLinkBox').textContent = getStudioShareUrl();
+
+      document.getElementById('studioNameInput').value = activeStudio?.brandName || '';
+      document.getElementById('studioPhoneInput').value = activeStudio?.whatsapp || '';
+      document.getElementById('workStart').value = activeStudio?.workStart || '09:00';
+      document.getElementById('workEnd').value = activeStudio?.workEnd || '18:00';
+    }
+
+    function renderBottomNav() {
+      const inner = document.getElementById('bottomNavInner');
+      if (currentProfile?.role === 'studio') {
+        inner.innerHTML = `
+          <button class="nav-item" id="nav-agenda" onclick="switchTab('agenda')"><span>📅</span><span>Agenda</span></button>
+          <button class="nav-item" id="nav-catalogo" onclick="switchTab('catalogo')"><span>💅</span><span>Catálogo</span></button>
+          <button class="nav-item" id="nav-estudio" onclick="switchTab('estudio')"><span>⚙️</span><span>Mi Estudio</span></button>
+        `;
+      } else {
+        inner.innerHTML = `
+          <button class="nav-item" id="nav-reservar" onclick="switchTab('reservar')"><span>✨</span><span>Reservar</span></button>
+          <button class="nav-item" id="nav-miscitas" onclick="switchTab('miscitas')"><span>🎟️</span><span>Mis Citas</span></button>
+          <button class="nav-item" id="nav-perfil" onclick="switchTab('perfil')"><span>👤</span><span>Mi Perfil</span></button>
+        `;
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+      document.getElementById('view-' + tab)?.classList.add('active');
+      document.getElementById('nav-' + tab)?.classList.add('active');
+
+      if (tab === 'agenda') loadVisibleAppointments().then(renderAgenda);
+      if (tab === 'miscitas') loadVisibleAppointments().then(renderMyAppointments);
+      if (tab === 'catalogo') {
+        renderAdminServices();
+        renderNailOptionManagers();
+      }
+      if (tab === 'estudio') renderBrandUI();
+      if (tab === 'perfil') renderClientProfileForm();
+    }
+
+    function fillSelectWithOptions(selectId, options, preferredVal) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const list = [...options];
+      if (preferredVal && !list.includes(preferredVal)) {
+        list.push(preferredVal);
+      }
+      select.innerHTML = list.map(opt =>
+        `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`
+      ).join('');
+      if (preferredVal) select.value = preferredVal;
+    }
+
+    function populateNailOptions() {
+      const shapes = activeStudio?.nailShapes?.length ? activeStudio.nailShapes : DEFAULT_SHAPES;
+      const lengths = activeStudio?.nailLengths?.length ? activeStudio.nailLengths : DEFAULT_LENGTHS;
+
+      fillSelectWithOptions('regNailShape', shapes, document.getElementById('regNailShape')?.value || shapes[0]);
+      fillSelectWithOptions('regNailLength', lengths, document.getElementById('regNailLength')?.value || lengths[0]);
+      fillSelectWithOptions('profNailShape', shapes, currentProfile?.nail_shape || shapes[0]);
+      fillSelectWithOptions('profNailLength', lengths, currentProfile?.nail_length || lengths[0]);
+    }
+
+    function renderNailOptionManagers() {
+      if (!activeStudio) return;
+      const shapesEl = document.getElementById('adminShapesList');
+      const lengthsEl = document.getElementById('adminLengthsList');
+      if (!shapesEl || !lengthsEl) return;
+
+      shapesEl.innerHTML = activeStudio.nailShapes.map((item, idx) => `
+        <span class="chip-item">
+          <span>${escapeHtml(item)}</span>
+          <button type="button" class="chip-remove" title="Quitar" onclick="removeNailOption('shape', ${idx})">×</button>
+        </span>
+      `).join('');
+
+      lengthsEl.innerHTML = activeStudio.nailLengths.map((item, idx) => `
+        <span class="chip-item">
+          <span>${escapeHtml(item)}</span>
+          <button type="button" class="chip-remove" title="Quitar" onclick="removeNailOption('length', ${idx})">×</button>
+        </span>
+      `).join('');
+    }
+
+    function saveActiveStudioLocal() {
+      const list = loadDemoStudios();
+      const idx = list.findIndex(s => s.id === activeStudio.id);
+      if (idx !== -1) list[idx] = activeStudio;
+      saveDemoStudios(list);
+    }
+
+    async function persistNailOptions() {
+      if (!activeStudio) return false;
+      if (isCloud) {
+        const { error } = await sb.from('studios').update({
+          nail_shapes: activeStudio.nailShapes,
+          nail_lengths: activeStudio.nailLengths,
+          updated_at: new Date().toISOString()
+        }).eq('id', activeStudio.id);
+        if (error) {
+          showToast('❌ ' + error.message);
+          return false;
+        }
+      } else {
+        saveActiveStudioLocal();
+      }
+      populateNailOptions();
+      renderNailOptionManagers();
+      return true;
+    }
+
+    async function addNailOption(kind) {
+      if (!activeStudio) return;
+      const isShape = kind === 'shape';
+      const input = document.getElementById(isShape ? 'newShapeInput' : 'newLengthInput');
+      const val = input.value.trim();
+      if (!val) return showToast(isShape ? 'Escribe una forma primero' : 'Escribe un largo primero');
+
+      const target = isShape ? activeStudio.nailShapes : activeStudio.nailLengths;
+      if (target.some(item => item.toLowerCase() === val.toLowerCase())) {
+        return showToast('Esa opción ya existe');
+      }
+
+      target.push(val);
+      input.value = '';
+      if (await persistNailOptions()) {
+        showToast(isShape ? '✅ Forma agregada' : '✅ Largo agregado');
+      }
+    }
+
+    async function removeNailOption(kind, idx) {
+      if (!activeStudio) return;
+      const isShape = kind === 'shape';
+      const target = isShape ? activeStudio.nailShapes : activeStudio.nailLengths;
+      if (target.length <= 1) {
+        return showToast('Debe quedar al menos 1 opción');
+      }
+
+      target.splice(idx, 1);
+      if (await persistNailOptions()) {
+        showToast('Opción eliminada');
+      }
+    }
+
+    // --- Foto Estrella & Perfil de Clienta ---
+    function renderStarPhotoPreview() {
+      const avatar = document.getElementById('profStarAvatar');
+      const removeBtn = document.getElementById('removeStarPhotoBtn');
+      const photo = currentProfile?.star_photo || '';
+
+      if (photo) {
+        avatar.innerHTML = `<img src="${escapeHtml(photo)}" alt="Mi foto estrella" />`;
+        removeBtn.classList.remove('hidden');
+      } else {
+        avatar.innerHTML = '⭐';
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    async function handleStarPhotoChange(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const compressed = await compressImage(file);
+      await updateStarPhoto(compressed);
+      event.target.value = '';
+    }
+
+    async function removeStarPhoto() {
+      await updateStarPhoto('');
+    }
+
+    async function updateStarPhoto(photoData) {
+      if (isCloud) {
+        const { error } = await sb.from('profiles').update({ star_photo: photoData }).eq('id', currentUser.id);
+        if (error) return showToast('❌ ' + error.message);
+      } else {
+        const users = loadDemoUsers();
+        const idx = users.findIndex(u => u.id === currentUser.id);
+        if (idx !== -1) {
+          users[idx].star_photo = photoData;
+          saveDemoUsers(users);
+        }
+      }
+
+      currentProfile.star_photo = photoData;
+      renderStarPhotoPreview();
+      renderBrandUI();
+      showToast(photoData ? '⭐ Foto estrella guardada en tu perfil' : 'Foto estrella quitada');
+    }
+
+    function prefillClientBookingFields() {
+      if (!currentProfile || currentProfile.role !== 'client') return;
+      document.getElementById('clientName').value = currentProfile.full_name || '';
+      const prefs = [
+        currentProfile.nail_shape ? `Forma: ${currentProfile.nail_shape}` : '',
+        currentProfile.nail_length ? `Largo: ${currentProfile.nail_length}` : '',
+        currentProfile.nail_notes || ''
+      ].filter(Boolean).join(' • ');
+      document.getElementById('clientNote').value = prefs;
+    }
+
+    function renderClientProfileForm() {
+      if (!currentProfile) return;
+      populateNailOptions();
+      renderStarPhotoPreview();
+      document.getElementById('profFullName').value = currentProfile.full_name || '';
+      document.getElementById('profPhone').value = currentProfile.phone || '';
+      document.getElementById('profNailShape').value = currentProfile.nail_shape || activeStudio?.nailShapes?.[0] || '';
+      document.getElementById('profNailLength').value = currentProfile.nail_length || activeStudio?.nailLengths?.[0] || '';
+      document.getElementById('profNailNotes').value = currentProfile.nail_notes || '';
+    }
+
+    async function saveClientProfile() {
+      const updates = {
+        full_name: document.getElementById('profFullName').value.trim() || currentProfile.full_name,
+        phone: document.getElementById('profPhone').value.replace(/\D/g, ''),
+        nail_shape: document.getElementById('profNailShape').value,
+        nail_length: document.getElementById('profNailLength').value,
+        nail_notes: document.getElementById('profNailNotes').value.trim()
+      };
+
+      if (isCloud) {
+        const { error } = await sb.from('profiles').update(updates).eq('id', currentUser.id);
+        if (error) return showToast('❌ ' + error.message);
+      } else {
+        const users = loadDemoUsers();
+        const idx = users.findIndex(u => u.id === currentUser.id);
+        if (idx !== -1) {
+          users[idx] = { ...users[idx], ...updates };
+          saveDemoUsers(users);
+        }
+      }
+
+      currentProfile = { ...currentProfile, ...updates };
+      renderBrandUI();
+      prefillClientBookingFields();
+      showToast('✅ Perfil actualizado');
+    }
+
+    // --- Catálogo y Horarios (Clienta) ---
+    function renderPublicCatalog() {
+      const container = document.getElementById('publicCatalog');
+      container.innerHTML = '';
+
+      if (!activeServices.length) {
+        container.innerHTML = '<p class="section-desc" style="grid-column:1/-1;">Este estudio aún no tiene servicios publicados.</p>';
+        document.getElementById('selectedBadge').textContent = 'Sin servicios';
+        document.getElementById('durationBadge').textContent = '0 min';
+        return;
+      }
+
+      activeServices.forEach(svc => {
+        const isSel = svc.id === selectedServiceId;
+        const card = document.createElement('div');
+        card.className = 'service-card' + (isSel ? ' selected' : '');
+        card.onclick = () => {
+          selectedServiceId = svc.id;
+          selectedSlot = null;
+          renderPublicCatalog();
+          renderAvailableSlots();
+        };
+        card.innerHTML = `
+          <img class="service-img" src="${escapeHtml(svc.image)}" alt="${escapeHtml(svc.name)}" />
+          <div class="service-body">
+            <div class="service-name">${escapeHtml(svc.name)}</div>
+            <div class="service-meta">
+              <span class="service-price">$${svc.price}</span>
+              <span class="service-dur">⏱ ${svc.duration} min</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const current = activeServices.find(s => s.id === selectedServiceId);
+      document.getElementById('selectedBadge').textContent = current ? current.name.slice(0, 16) + '...' : 'Selecciona 1';
+      document.getElementById('durationBadge').textContent = current ? `${current.duration} min` : '0 min';
+    }
+
+    function timeToMinutes(t) {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    async function getBusySlotsForDate(dateVal) {
+      if (!activeStudio) return [];
+      if (isCloud) {
+        const { data, error } = await sb.rpc('get_busy_slots', {
+          target_studio_id: activeStudio.id,
+          target_date: dateVal
+        });
+        if (error) return [];
+        return data || [];
+      }
+      return loadDemoAppts()
+        .filter(a => a.studioId === activeStudio.id && a.date === dateVal)
+        .map(a => ({ time: a.time, duration: a.duration }));
+    }
+
+    async function renderAvailableSlots() {
+      const container = document.getElementById('slotsContainer');
+      const dateVal = document.getElementById('bookingDate').value;
+      const service = activeServices.find(s => s.id === selectedServiceId);
+      if (!activeStudio || !dateVal || !service) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const dayOfWeek = new Date(dateVal + 'T12:00:00').getDay();
+      if (!activeStudio.workDays.includes(dayOfWeek)) {
+        container.innerHTML = '<div style="grid-column:1/-1; color:var(--text-muted); font-size:13px;">Este día no hay atención configurada.</div>';
+        return;
+      }
+
+      const dayAppts = await getBusySlotsForDate(dateVal);
+      container.innerHTML = '';
+
+      const startMins = timeToMinutes(activeStudio.workStart);
+      const endMins = timeToMinutes(activeStudio.workEnd);
+
+      for (let m = startMins; m + service.duration <= endMins; m += 30) {
+        const slotEnd = m + service.duration;
+        const conflict = dayAppts.some(a => {
+          const aStart = timeToMinutes(a.time);
+          const aEnd = aStart + Number(a.duration);
+          return m < aEnd && slotEnd > aStart;
+        });
+
+        const label = minutesToTime(m);
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn' + (conflict ? ' busy' : '') + (selectedSlot === label ? ' active' : '');
+        btn.textContent = label;
+        btn.disabled = conflict;
+        btn.onclick = () => {
+          selectedSlot = label;
+          renderAvailableSlots();
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    async function confirmBooking() {
+      if (!activeStudio) return showToast('Ingresa primero al enlace de tu estudio');
+      const service = activeServices.find(s => s.id === selectedServiceId);
+      const dateVal = document.getElementById('bookingDate').value;
+      const clientName = document.getElementById('clientName').value.trim();
+      const clientNote = document.getElementById('clientNote').value.trim();
+
+      if (!service) return showToast('Elige un servicio primero');
+      if (!dateVal || !selectedSlot) return showToast('Selecciona fecha y hora disponible');
+      if (!clientName) return showToast('Escribe tu nombre para reservar');
+
+      const btn = document.getElementById('confirmBookingBtn');
+      btn.disabled = true;
+
+      try {
+        const endTime = minutesToTime(timeToMinutes(selectedSlot) + service.duration);
+        const booking = {
+          id: 'appt-' + Date.now(),
+          studioId: activeStudio.id,
+          studioName: activeStudio.brandName,
+          studioWhatsapp: activeStudio.whatsapp || '',
+          clientId: currentUser.id,
+          clientName,
+          clientPhone: currentProfile?.phone || '',
+          clientNote,
+          clientStarPhoto: currentProfile?.star_photo || '',
+          serviceId: service.id,
+          serviceName: service.name,
+          price: service.price,
+          duration: service.duration,
+          date: dateVal,
+          time: selectedSlot,
+          endTime
+        };
+
+        if (isCloud) {
+          const { error } = await sb.from('appointments').insert({
+            id: booking.id,
+            studio_id: booking.studioId,
+            studio_name: booking.studioName,
+            studio_whatsapp: booking.studioWhatsapp,
+            client_id: booking.clientId,
+            client_name: booking.clientName,
+            client_phone: booking.clientPhone,
+            client_note: booking.clientNote,
+            client_star_photo: booking.clientStarPhoto,
+            service_id: booking.serviceId,
+            service_name: booking.serviceName,
+            price: booking.price,
+            duration: booking.duration,
+            date: booking.date,
+            time: booking.time,
+            end_time: booking.endTime
+          });
+          if (error) return showToast('❌ ' + error.message);
+        } else {
+          const appts = loadDemoAppts();
+          appts.push(booking);
+          saveDemoAppts(appts);
+        }
+
+        lastBooking = booking;
+        selectedSlot = null;
+        await renderAvailableSlots();
+        await loadVisibleAppointments();
+        renderMyAppointments();
+
+        drawVipPass(booking);
+        document.getElementById('vipModal').classList.add('open');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadVisibleAppointments() {
+      if (!currentUser) {
+        visibleAppointments = [];
+        return;
+      }
+
+      if (isCloud) {
+        let query = sb.from('appointments').select('*');
+        if (currentProfile?.role === 'studio' && activeStudio) {
+          query = query.eq('studio_id', activeStudio.id);
+        } else {
+          query = query.eq('client_id', currentUser.id);
+        }
+        const { data, error } = await query;
+        visibleAppointments = error || !data ? [] : data.map(mapAppointment);
+      } else {
+        const all = loadDemoAppts().map(mapAppointment);
+        visibleAppointments = currentProfile?.role === 'studio' && activeStudio
+          ? all.filter(a => a.studioId === activeStudio.id)
+          : all.filter(a => a.clientId === currentUser.id && (!activeStudio || a.studioId === activeStudio.id));
+      }
+    }
+
+    function renderMyAppointments() {
+      const list = document.getElementById('myAppointmentsList');
+      document.getElementById('myApptCountBadge').textContent = `${visibleAppointments.length} citas`;
+
+      if (!visibleAppointments.length) {
+        list.innerHTML = '<p class="section-desc">Aún no tienes citas reservadas. ¡Elige un diseño en Reservar!</p>';
+        return;
+      }
+
+      const sorted = [...visibleAppointments].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      list.innerHTML = sorted.map(a => `
+        <div class="appt-item">
+          <div>
+            <div class="appt-title">${escapeHtml(a.serviceName)}</div>
+            <div class="appt-sub">💅 ${escapeHtml(a.studioName)}</div>
+            <div class="appt-sub">📅 ${escapeHtml(a.date)} | 🕒 ${escapeHtml(a.time)} - ${escapeHtml(a.endTime)} ($${a.price})</div>
+            ${a.clientNote ? `<div class="appt-sub">📝 ${escapeHtml(a.clientNote)}</div>` : ''}
+          </div>
+          <div class="appt-actions">
+            <button class="btn-sm" onclick="reopenVipPass('${escapeHtml(a.id)}')">🎟️ Pase</button>
+            <button class="btn-danger-sm" onclick="deleteAppointment('${escapeHtml(a.id)}')">Cancelar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function reopenVipPass(id) {
+      const found = visibleAppointments.find(a => a.id === id);
+      if (!found) return;
+      lastBooking = found;
+      drawVipPass(found);
+      document.getElementById('vipModal').classList.add('open');
+    }
+
+    // --- VIP Pass Canvas ---
+    function drawVipPass(b) {
+      const canvas = document.getElementById('vipCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 600, 360);
+      grad.addColorStop(0, '#181024');
+      grad.addColorStop(1, '#2b1038');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 600, 360);
+
+      ctx.strokeStyle = '#ff2e93';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(14, 14, 572, 332);
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = 'bold 18px Outfit, sans-serif';
+      ctx.fillText('PASE VIP DE CITA', 36, 54);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText((b.studioName || activeStudio?.brandName || 'ESTUDIO NAILS').toUpperCase(), 36, 92);
+
+      ctx.fillStyle = '#d8b4fe';
+      ctx.font = '600 18px Outfit, sans-serif';
+      ctx.fillText(`Clienta: ${b.clientName}`, 36, 148);
+      ctx.fillText(`Servicio: ${b.serviceName}`, 36, 182);
+      ctx.fillText(`Fecha: ${b.date}  |  Hora: ${b.time} - ${b.endTime}`, 36, 216);
+      ctx.fillText(`Inversión estimada: $${b.price}`, 36, 250);
+
+      ctx.fillStyle = '#9f96b3';
+      ctx.font = '14px Outfit, sans-serif';
+      ctx.fillText('Presenta este pase al llegar a tu cita ✨', 36, 312);
+    }
+
+    function downloadVipPass() {
+      const canvas = document.getElementById('vipCanvas');
+      const link = document.createElement('a');
+      link.download = `Pase-VIP-${lastBooking?.clientName || 'Cita'}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function sendBookingWhatsApp() {
+      if (!lastBooking) return;
+      const phone = lastBooking.studioWhatsapp || activeStudio?.whatsapp || '';
+      if (!phone) {
+        return showToast('⚠️ Este estudio aún no ha configurado su número de WhatsApp');
+      }
+
+      const studio = lastBooking.studioName || activeStudio?.brandName || 'Estudio Nails';
+      const msg = `Hola *${studio}*! Soy *${lastBooking.clientName}* y quiero confirmar mi cita:\n` +
+        `• *Servicio:* ${lastBooking.serviceName} ($${lastBooking.price})\n` +
+        `• *Fecha:* ${lastBooking.date}\n` +
+        `• *Horario:* ${lastBooking.time} a ${lastBooking.endTime}\n` +
+        (lastBooking.clientNote ? `• *Nota:* ${lastBooking.clientNote}` : '');
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function closeVipModal() {
+      document.getElementById('vipModal').classList.remove('open');
+    }
+
+    // --- Agenda (Estudio: todas las citas de sus clientas) ---
+    function renderAgenda() {
+      const list = document.getElementById('agendaList');
+      document.getElementById('apptCountBadge').textContent = `${visibleAppointments.length} citas`;
+
+      if (!visibleAppointments.length) {
+        list.innerHTML = '<p class="section-desc">Aún no hay citas agendadas en tu estudio.</p>';
+        return;
+      }
+
+      const sorted = [...visibleAppointments].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      list.innerHTML = sorted.map(a => `
+        <div class="appt-item">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            ${a.clientStarPhoto ? `<img class="star-thumb-agenda" src="${escapeHtml(a.clientStarPhoto)}" alt="Foto estrella" onclick="openPhotoZoomModal('${escapeHtml(a.clientStarPhoto)}', '⭐ Diseño favorito de ${escapeHtml(a.clientName)}')" title="Ver foto estrella" />` : ''}
+            <div style="min-width:0;">
+              <div class="appt-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceName)}</div>
+              <div class="appt-sub">📅 ${escapeHtml(a.date)} | 🕒 ${escapeHtml(a.time)} - ${escapeHtml(a.endTime)} ($${a.price})</div>
+              ${a.clientPhone ? `<div class="appt-sub">📱 ${escapeHtml(a.clientPhone)}</div>` : ''}
+              ${a.clientNote ? `<div class="appt-sub">📝 ${escapeHtml(a.clientNote)}</div>` : ''}
+            </div>
+          </div>
+          <button class="btn-danger-sm" onclick="deleteAppointment('${escapeHtml(a.id)}')">Borrar</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteAppointment(id) {
+      if (isCloud) {
+        const { error } = await sb.from('appointments').delete().eq('id', id);
+        if (error) return showToast('❌ ' + error.message);
+      } else {
+        saveDemoAppts(loadDemoAppts().filter(a => a.id !== id));
+      }
+
+      await loadVisibleAppointments();
+      if (currentProfile?.role === 'studio') renderAgenda();
+      else {
+        renderMyAppointments();
+        await renderAvailableSlots();
+      }
+      showToast('Cita eliminada');
+    }
+
+    // --- Configuración del Estudio ---
+    async function saveBrandSettings() {
+      if (!activeStudio) return;
+      const nameVal = document.getElementById('studioNameInput').value.trim();
+      const phoneVal = document.getElementById('studioPhoneInput').value.replace(/\D/g, '');
+      if (!nameVal) return showToast('Escribe el nombre de tu estudio');
+
+      if (isCloud) {
+        const { error } = await sb.from('studios').update({
+          brand_name: nameVal,
+          whatsapp: phoneVal,
+          updated_at: new Date().toISOString()
+        }).eq('id', activeStudio.id);
+        if (error) return showToast('❌ ' + error.message);
+      }
+
+      activeStudio.brandName = nameVal;
+      activeStudio.whatsapp = phoneVal;
+      if (!isCloud) saveActiveStudioLocal();
+      renderBrandUI();
+      showToast('✅ Marca y WhatsApp guardados');
+    }
+
+    function renderWorkDays() {
+      if (!activeStudio) return;
+      const names = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const grid = document.getElementById('workDaysGrid');
+      grid.innerHTML = names.map((label, idx) => {
+        const active = activeStudio.workDays.includes(idx);
+        return `<div class="day-pill ${active ? 'active' : ''}" onclick="toggleWorkDay(${idx})">${label}</div>`;
+      }).join('');
+    }
+
+    function toggleWorkDay(dayIdx) {
+      if (!activeStudio) return;
+      if (activeStudio.workDays.includes(dayIdx)) {
+        activeStudio.workDays = activeStudio.workDays.filter(d => d !== dayIdx);
+      } else {
+        activeStudio.workDays.push(dayIdx);
+      }
+      renderWorkDays();
+    }
+
+    async function saveScheduleSettings() {
+      if (!activeStudio) return;
+      const workStart = document.getElementById('workStart').value || '09:00';
+      const workEnd = document.getElementById('workEnd').value || '18:00';
+
+      if (isCloud) {
+        const { error } = await sb.from('studios').update({
+          work_days: activeStudio.workDays,
+          work_start: workStart,
+          work_end: workEnd,
+          updated_at: new Date().toISOString()
+        }).eq('id', activeStudio.id);
+        if (error) return showToast('❌ ' + error.message);
+      }
+
+      activeStudio.workStart = workStart;
+      activeStudio.workEnd = workEnd;
+      if (!isCloud) saveActiveStudioLocal();
+      showToast('Horario actualizado');
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 520;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addService() {
+      if (!activeStudio) return;
+      const name = document.getElementById('newSvcName').value.trim();
+      const price = Number(document.getElementById('newSvcPrice').value);
+      const duration = Number(document.getElementById('newSvcDur').value);
+      const fileInput = document.getElementById('newSvcPhoto');
+
+      if (!name || !price || !duration) {
+        return showToast('Completa nombre, precio y duración');
+      }
+
+      let image = 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=500&q=75';
+      if (fileInput.files && fileInput.files[0]) {
+        image = await compressImage(fileInput.files[0]);
+      }
+
+      const newSvc = { id: 'srv-' + Date.now(), name, price, duration, image };
+
+      if (isCloud) {
+        const { error } = await sb.from('services').insert({
+          id: newSvc.id,
+          studio_id: activeStudio.id,
+          name: newSvc.name,
+          price: newSvc.price,
+          duration: newSvc.duration,
+          image: newSvc.image
+        });
+        if (error) return showToast('❌ ' + error.message);
+        activeServices.push(newSvc);
+      } else {
+        activeStudio.services.push(newSvc);
+        activeServices = activeStudio.services;
+        saveActiveStudioLocal();
+      }
+
+      if (!selectedServiceId) selectedServiceId = newSvc.id;
+      document.getElementById('newSvcName').value = '';
+      document.getElementById('newSvcPrice').value = '';
+      document.getElementById('newSvcDur').value = '';
+      fileInput.value = '';
+
+      renderAdminServices();
+      showToast('Servicio agregado al catálogo');
+    }
+
+    function renderAdminServices() {
+      const container = document.getElementById('adminServicesList');
+      container.innerHTML = activeServices.map(s => `
+        <div class="admin-svc-item">
+          <img src="${escapeHtml(s.image)}" alt="${escapeHtml(s.name)}" />
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; font-size:13.5px;">${escapeHtml(s.name)}</div>
+            <div style="font-size:12px; color:var(--text-muted);">$${s.price} • ${s.duration} min</div>
+          </div>
+          <button class="btn-danger-sm" onclick="deleteService('${escapeHtml(s.id)}')">Quitar</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteService(id) {
+      if (activeServices.length <= 1) {
+        return showToast('Debe quedar al menos 1 servicio');
+      }
+
+      if (isCloud) {
+        const { error } = await sb.from('services').delete().eq('id', id);
+        if (error) return showToast('❌ ' + error.message);
+        activeServices = activeServices.filter(s => s.id !== id);
+      } else {
+        activeStudio.services = activeStudio.services.filter(s => s.id !== id);
+        activeServices = activeStudio.services;
+        saveActiveStudioLocal();
+      }
+
+      if (selectedServiceId === id) selectedServiceId = activeServices[0]?.id || null;
+
+      renderAdminServices();
+      showToast('Servicio eliminado');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
